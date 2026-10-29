@@ -13,14 +13,17 @@ public class SchemaExplorerForm : Form
     private int _totalSemFiltro;
     private bool _isCustomOptions;
     private int _gridOriginalTop;
-    private int _gridOriginalHeight;
     private const int AdvancedPanelHeight = 72;
+    // Distância original entre o rodapé do grid e a barra de botões inferior — usada para
+    // recalcular a altura do grid dinamicamente conforme a janela é redimensionada.
+    private const int GridBottomMargin = 46;
 
     private GroupBox _advancedPanel = null!;
     private NumericUpDown _nudDepth = null!;
     private TextBox _txtSegmentos = null!;
 
     private readonly TextBox _searchBox;
+    private readonly Button _btnClearSearch;
     private readonly ComboBox _typeCombo;
     private readonly ComboBox _entityCombo;
     private readonly ComboBox _cboStatus;
@@ -50,8 +53,8 @@ public class SchemaExplorerForm : Form
 
         Text = $"Explorador de Schema — {frxFileName}";
         ClientSize = new Size(920, 580);
-        FormBorderStyle = FormBorderStyle.FixedSingle;
-        MaximizeBox = false;
+        FormBorderStyle = FormBorderStyle.Sizable;
+        MaximizeBox = true;
         StartPosition = FormStartPosition.CenterParent;
         Font = new Font("Segoe UI", 9F);
         BackColor = Color.FromArgb(248, 249, 250);
@@ -67,8 +70,27 @@ public class SchemaExplorerForm : Form
         _searchBox = new TextBox
         {
             Location = new Point(34, 11),
-            Size = new Size(230, 23),
+            Size = new Size(200, 23),
             PlaceholderText = "Pesquisar campo, entidade ou caminho..."
+        };
+
+        _btnClearSearch = new Button
+        {
+            Text = "✕",
+            Location = new Point(238, 10),
+            Size = new Size(24, 23),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Color.FromArgb(233, 236, 239),
+            ForeColor = Color.FromArgb(108, 117, 125),
+            Cursor = Cursors.Hand,
+            UseVisualStyleBackColor = false,
+            TabStop = false
+        };
+        _btnClearSearch.FlatAppearance.BorderSize = 0;
+        _btnClearSearch.Click += (_, _) =>
+        {
+            _searchBox.Clear();
+            _searchBox.Focus();
         };
 
         var lblTipo = new Label
@@ -147,12 +169,12 @@ public class SchemaExplorerForm : Form
         {
             Location = new Point(12, 72),
             Size = new Size(896, 1),
-            BackColor = Color.FromArgb(222, 226, 230)
+            BackColor = Color.FromArgb(222, 226, 230),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
         };
 
         // Grid starts at default position; AtualizarBannerSchemaGrande adjusts after controls are added
         _gridOriginalTop = 78;
-        _gridOriginalHeight = 456;
 
         // --- Advanced panel (initially hidden) ---
         BuildAdvancedPanel(78);
@@ -162,6 +184,7 @@ public class SchemaExplorerForm : Form
         {
             Location = new Point(12, 78),
             Size = new Size(896, 456),
+            Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
             ReadOnly = true,
             AllowUserToAddRows = false,
             AllowUserToDeleteRows = false,
@@ -212,6 +235,7 @@ public class SchemaExplorerForm : Form
         {
             Location = new Point(12, 544),
             Size = new Size(530, 26),
+            Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
             TextAlign = ContentAlignment.MiddleLeft,
             ForeColor = Color.Gray
         };
@@ -221,6 +245,7 @@ public class SchemaExplorerForm : Form
             Text = "⬇ Exportar CSV",
             Location = new Point(552, 540),
             Size = new Size(128, 30),
+            Anchor = AnchorStyles.Bottom | AnchorStyles.Right,
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(108, 117, 125),
             ForeColor = Color.White,
@@ -235,6 +260,7 @@ public class SchemaExplorerForm : Form
             Text = "📋 Copiar caminho",
             Location = new Point(686, 540),
             Size = new Size(138, 30),
+            Anchor = AnchorStyles.Bottom | AnchorStyles.Right,
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(13, 110, 253),
             ForeColor = Color.White,
@@ -249,6 +275,7 @@ public class SchemaExplorerForm : Form
             Text = "Fechar",
             Location = new Point(830, 540),
             Size = new Size(80, 30),
+            Anchor = AnchorStyles.Bottom | AnchorStyles.Right,
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(108, 117, 125),
             ForeColor = Color.White,
@@ -260,7 +287,7 @@ public class SchemaExplorerForm : Form
 
         Controls.AddRange(new Control[]
         {
-            lblSearch, _searchBox, lblTipo, _typeCombo, lblEntidade, _entityCombo,
+            lblSearch, _searchBox, _btnClearSearch, lblTipo, _typeCombo, lblEntidade, _entityCombo,
             _chkNullOnly, _chkUsedOnly, lblStatus, _cboStatus, _btnAvancado,
             separator, _advancedPanel, _grid,
             _statusLabel, btnExport, _btnCopy, btnFechar
@@ -290,6 +317,9 @@ public class SchemaExplorerForm : Form
         _chkUsedOnly.CheckedChanged += (_, _) => ApplyFilters();
         _cboStatus.SelectedIndexChanged += (_, _) => ApplyFilters();
 
+        MinimumSize = Size;
+        Shown += (_, _) => _searchBox.Focus();
+
         ResumeLayout(false);
     }
 
@@ -300,6 +330,7 @@ public class SchemaExplorerForm : Form
             Text = "Filtros avançados",
             Location = new Point(12, top),
             Size = new Size(896, AdvancedPanelHeight),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
             Visible = false,
             Font = Font
         };
@@ -381,19 +412,16 @@ public class SchemaExplorerForm : Form
     private void BtnAvancado_Click(object? sender, EventArgs e)
     {
         _advancedPanel.Visible = !_advancedPanel.Visible;
-        if (_advancedPanel.Visible)
-        {
-            _btnAvancado.Text = "⚙ Avançado ▲";
-            _grid.Top    = _gridOriginalTop + AdvancedPanelHeight;
-            _grid.Height = _gridOriginalHeight - AdvancedPanelHeight;
-        }
-        else
-        {
-            _btnAvancado.Text = "⚙ Avançado ▼";
-            _grid.Top    = _gridOriginalTop;
-            _grid.Height = _gridOriginalHeight;
-        }
+        _btnAvancado.Text = _advancedPanel.Visible ? "⚙ Avançado ▲" : "⚙ Avançado ▼";
+        _grid.Top    = _advancedPanel.Visible ? _gridOriginalTop + AdvancedPanelHeight : _gridOriginalTop;
+        _grid.Height = ComputeGridHeight(_grid.Top);
     }
+
+    // Recalcula a altura do grid a partir do tamanho atual da janela (que pode ter sido
+    // redimensionada pelo usuário), em vez de um valor fixo — evita desfazer o redimensionamento
+    // toda vez que o painel avançado ou o banner de schema grande são alternados.
+    private int ComputeGridHeight(int gridTop) =>
+        Math.Max(100, ClientSize.Height - gridTop - GridBottomMargin);
 
     private async void BtnReaplicar_Click(object? sender, EventArgs e)
     {
@@ -405,6 +433,7 @@ public class SchemaExplorerForm : Form
 
         _btnReaplicar.Enabled = false;
         _btnRestaurar.Enabled = false;
+        SetFiltrosHabilitados(false);
         Cursor = Cursors.WaitCursor;
 
         try
@@ -438,8 +467,22 @@ public class SchemaExplorerForm : Form
         {
             _btnReaplicar.Enabled = true;
             _btnRestaurar.Enabled = true;
+            SetFiltrosHabilitados(true);
             Cursor = Cursors.Default;
         }
+    }
+
+    // Enquanto o schema é reextraído (pode demorar em arquivos grandes), os filtros de busca
+    // ficam travados — evita que o usuário filtre em cima de uma lista que está prestes a ser trocada.
+    private void SetFiltrosHabilitados(bool habilitado)
+    {
+        _searchBox.Enabled = habilitado;
+        _btnClearSearch.Enabled = habilitado;
+        _typeCombo.Enabled = habilitado;
+        _entityCombo.Enabled = habilitado;
+        _cboStatus.Enabled = habilitado;
+        _chkNullOnly.Enabled = habilitado;
+        _chkUsedOnly.Enabled = habilitado;
     }
 
     private void BtnRestaurar_Click(object? sender, EventArgs e)
@@ -472,7 +515,6 @@ public class SchemaExplorerForm : Form
             _bannerSchemaGrande.Dispose();
             _bannerSchemaGrande = null;
             _gridOriginalTop    = 78;
-            _gridOriginalHeight = 456;
         }
         else // precisaBanner && _bannerSchemaGrande == null
         {
@@ -484,27 +526,19 @@ public class SchemaExplorerForm : Form
                 ForeColor = Color.FromArgb(255, 210, 100),
                 Location  = new Point(12, 73),
                 Size      = new Size(896, 28),
+                Anchor    = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
                 TextAlign = ContentAlignment.MiddleCenter,
                 Font      = Font
             };
             Controls.Add(_bannerSchemaGrande);
             _gridOriginalTop    = 102;
-            _gridOriginalHeight = 432;
         }
 
         // Reposiciona o painel avançado e o grid conforme o novo gridOriginalTop
         _advancedPanel.Location = new Point(_advancedPanel.Location.X, _gridOriginalTop);
 
-        if (_advancedPanel.Visible)
-        {
-            _grid.Top    = _gridOriginalTop + AdvancedPanelHeight;
-            _grid.Height = _gridOriginalHeight - AdvancedPanelHeight;
-        }
-        else
-        {
-            _grid.Top    = _gridOriginalTop;
-            _grid.Height = _gridOriginalHeight;
-        }
+        _grid.Top    = _advancedPanel.Visible ? _gridOriginalTop + AdvancedPanelHeight : _gridOriginalTop;
+        _grid.Height = ComputeGridHeight(_grid.Top);
     }
 
     private string? EnsureFrxPath()
@@ -618,11 +652,16 @@ public class SchemaExplorerForm : Form
                 _ => list.AsEnumerable()
             }).ToList();
 
-        PopulateGrid(list);
+        string? emptyHint = null;
+        if (list.Count == 0 && !string.IsNullOrEmpty(search) && selectedStatus is "Em uso" or "Disponível")
+            emptyHint = $"Nenhum resultado com Status=\"{selectedStatus}\" — o campo pode existir mas estar " +
+                        "oculto por esse filtro. Troque Status para \"(todos)\" para incluir todos.";
+
+        PopulateGrid(list, emptyHint);
         UpdateCountLabel(list.Count, selectedStatus);
     }
 
-    private void PopulateGrid(List<SchemaField> fields)
+    private void PopulateGrid(List<SchemaField> fields, string? emptyHint = null)
     {
         _visibleFields = fields;
         _grid.SuspendLayout();
@@ -633,7 +672,7 @@ public class SchemaExplorerForm : Form
             _grid.Columns.Clear();
             _grid.Rows.Clear();
             _grid.Columns.Add("Vazio", "Nenhum campo encontrado para os filtros aplicados.");
-            _grid.Rows.Add("Tente alterar os filtros ou limpar a busca.");
+            _grid.Rows.Add(emptyHint ?? "Tente alterar os filtros ou limpar a busca.");
             _grid.ResumeLayout();
             AtualizarEstadoBotoes();
             return;

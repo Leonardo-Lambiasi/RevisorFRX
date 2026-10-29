@@ -56,6 +56,22 @@ else if (cmdArgs[0] is "--schema" or "-s" && cmdArgs.Length > 1)
     ExibirSchema(cmdArgs[1]);
     return;
 }
+else if (cmdArgs[0] is "--compilar" && cmdArgs.Length > 2)
+{
+    Compilar(cmdArgs[1], cmdArgs[2], cmdArgs.Length > 3 ? cmdArgs[3] : null);
+    return;
+}
+else if (cmdArgs[0] is "--corrigir" or "-c" && cmdArgs.Length > 1)
+{
+    Corrigir(cmdArgs[1], cmdArgs.Length > 2 && cmdArgs[2] != "-" ? cmdArgs[2] : null);
+    return;
+}
+else if (cmdArgs[0] is "--otimizar" or "-o" && cmdArgs.Length > 1)
+{
+    Otimizar(cmdArgs[1], cmdArgs.Length > 2 && cmdArgs[2] != "-" ? cmdArgs[2] : null,
+        cmdArgs.Length > 3 ? int.Parse(cmdArgs[3]) : SchemaExtractorOptions.Default.MaxDepth);
+    return;
+}
 else
 {
     Console.WriteLine("Uso:");
@@ -65,10 +81,79 @@ else
     Console.WriteLine("  dotnet run -- --file <path>     Analisa um arquivo específico");
     Console.WriteLine("  dotnet run -- --validar-filtro  Valida o filtro SchemaExtractor");
     Console.WriteLine("  dotnet run -- --schema <path>   Exibe e valida schema de um .frx");
+    Console.WriteLine("  dotnet run -- --compilar <path> <Preview.exe> [dlls]  Comp-1: compila com o FastReport (mono fora do Windows)");
+    Console.WriteLine("  dotnet run -- --corrigir <path> [saida|-]  Corrige Format-1/6/7 automaticamente");
+    Console.WriteLine("  dotnet run -- --otimizar <path> [saida|-] [prof]  Remove do Dictionary campos não usados (prof 0 = só usados; padrão 5)");
     return;
 }
 
 // ── helpers ──
+
+static void Compilar(string path, string previewExe, string? dlls)
+{
+    var saida = Path.Combine(Path.GetTempPath(), $"revisorfrx-comp-{Guid.NewGuid():N}.txt");
+    var args = $"--compilar \"{Path.GetFullPath(path)}\" \"{saida}\"" + (dlls != null ? $" --dlls \"{dlls}\"" : "");
+    var windows = OperatingSystem.IsWindows();
+    var psi = new System.Diagnostics.ProcessStartInfo
+    {
+        FileName = windows ? previewExe : "mono",
+        Arguments = windows ? args : $"\"{previewExe}\" {args}",
+        UseShellExecute = false,
+        RedirectStandardError = true,
+        WorkingDirectory = Path.GetDirectoryName(Path.GetFullPath(previewExe))!
+    };
+    using var p = System.Diagnostics.Process.Start(psi)!;
+    p.StandardError.ReadToEnd();
+    p.WaitForExit();
+
+    var texto = File.Exists(saida) ? File.ReadAllText(saida) : "";
+    File.Delete(saida);
+    var achados = FastReportCompilerOutput.Interpretar(texto, dlls != null);
+
+    Console.WriteLine($"  {Path.GetFileName(path)} — saída {p.ExitCode}, {achados.Count} achado(s)");
+    foreach (var a in achados)
+        Console.WriteLine($"    [{a.RuleCode}] {a.Severity,-8} | {a.ComponentName,-20} | {a.Message}");
+}
+
+static void Corrigir(string path, string? saida)
+{
+    var bytes = File.ReadAllBytes(path);
+    var temBom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
+    var conteudo = File.ReadAllText(path);
+    var achados = new FrxAnalyzer().Analyze(conteudo);
+    var r = FrxAutoFixer.Corrigir(conteudo, achados);
+
+    Console.WriteLine($"\n  {Path.GetFileName(path)}");
+    Console.WriteLine($"  Corrigíveis: {achados.Count(FrxAutoFixer.PodeCorrigir)} | aplicadas: {r.Aplicadas.Count} | não aplicadas: {r.NaoAplicadas.Count}");
+    foreach (var a in r.Aplicadas) Console.WriteLine($"  OK        {a}");
+    foreach (var n in r.NaoAplicadas) Console.WriteLine($"  PULADO    {n}");
+    foreach (var n in r.NaoResolvidos) Console.WriteLine($"  NÃO RESOLVIDO [{n.RuleCode}] {n.ComponentName}: {n.Message}");
+    foreach (var g in r.Regressions) Console.WriteLine($"  REGRESSÃO [{g.RuleCode}] {g.ComponentName}: {g.Message}");
+
+    if (saida == null || !r.HasChanges || r.Regressions.Count > 0) return;
+    File.WriteAllText(saida, r.Content, new System.Text.UTF8Encoding(temBom));
+    Console.WriteLine($"  Salvo em: {saida}");
+}
+
+static void Otimizar(string path, string? saida, int profundidade)
+{
+    var bytes = File.ReadAllBytes(path);
+    var temBom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
+    var r = DictionaryOptimizer.Optimize(File.ReadAllText(path),
+        new SchemaExtractorOptions { MaxDepth = profundidade });
+
+    Console.WriteLine($"\n  {Path.GetFileName(path)}  (profundidade {profundidade})");
+    Console.WriteLine($"  Tamanho : {r.OriginalBytes / 1024:N0} KB → {r.OptimizedBytes / 1024:N0} KB");
+    Console.WriteLine($"  Colunas : {r.ColumnsBefore:N0} → {r.ColumnsAfter:N0}");
+    Console.WriteLine($"  Fontes  : {r.DataSourcesBefore:N0} → {r.DataSourcesAfter:N0} (BusinessObjectDataSource aninhados)");
+    Console.WriteLine($"  Caminhos preservados: {r.ReferencedPaths.Count}");
+    foreach (var w in r.Warnings) Console.WriteLine($"  AVISO   : {w}");
+    foreach (var reg in r.Regressions) Console.WriteLine($"  REGRESSÃO [{reg.RuleCode}] {reg.ComponentName}: {reg.Message}");
+
+    if (saida == null || r.Regressions.Count > 0 || !r.HasChanges) return;
+    File.WriteAllText(saida, r.Content, new System.Text.UTF8Encoding(temBom));
+    Console.WriteLine($"  Salvo em: {saida}");
+}
 
 static void Analisar(string label, string path)
 {

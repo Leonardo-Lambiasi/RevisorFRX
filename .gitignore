@@ -45,3 +45,9 @@ coverage/
 **/obj/Release/
 **/obj/Debug/
 
+
+# Modelos reais de clientes usados só para teste local (grandes e sensíveis)
+ArquivoFRXTeste/teste/
+
+# DLLs comerciais do FastReport (preview) — ficam na pasta da empresa, fora do git
+lib/

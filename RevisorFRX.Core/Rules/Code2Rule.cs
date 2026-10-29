@@ -24,9 +24,11 @@ public class Code2Rule
         if (string.IsNullOrWhiteSpace(scriptText)) return results;
 
         var tree = CSharpSyntaxTree.ParseText(scriptText);
+        // Referência embutida no pacote, não lida do disco: no executável publicado como
+        // arquivo único, typeof(object).Assembly.Location é "" e CreateFromFile lançava
+        // ArgumentException — a análise inteira falhava em todo .frx com ScriptText.
         var compilation = CSharpCompilation.Create("Script")
-            .AddReferences(MetadataReference.CreateFromFile(
-                typeof(object).Assembly.Location))
+            .AddReferences(Basic.Reference.Assemblies.Net80.References.SystemRuntime)
             .AddSyntaxTrees(tree);
         var model = compilation.GetSemanticModel(tree);
         var root = tree.GetCompilationUnitRoot();

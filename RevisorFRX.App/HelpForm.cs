@@ -380,8 +380,10 @@ public class HelpForm : Form
         Chip(rtb, "⚪  Disponível", ClrDimmed,
             "O campo está mapeado no código, mas não está sendo exibido no layout.\n\n" +
             "  Se precisar usar esse campo: copie o caminho e cole em um TextObject no Designer.\n\n" +
-            "  Se o campo que você procura não aparecer nem em \"Disponível\": provavelmente ele\n" +
-            "  não está mapeado no código — nesse caso, acione o time de projetos.");
+            "  Se a busca não encontrar nada com o filtro Status em \"Em uso\" ou \"Disponível\", a\n" +
+            "  tela avisa automaticamente que o campo pode estar oculto por esse filtro. Troque\n" +
+            "  Status para \"(todos)\"; se mesmo assim não aparecer, o campo provavelmente não está\n" +
+            "  mapeado no código — nesse caso, acione o time de projetos.");
 
         Sep(rtb);
         H2(rtb, "  Por que a lista não mostra todos os campos?");

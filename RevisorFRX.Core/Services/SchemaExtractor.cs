@@ -61,7 +61,8 @@ public static class SchemaExtractor
             ExtractRecursive(child, newPath, rootLevel: false, fields, options);
     }
 
-    private static bool DeveFiltrar(string entityPath, SchemaExtractorOptions options)
+    // Também usado pelo DictionaryOptimizer: "manter até profundidade N" segue a mesma regra.
+    internal static bool DeveFiltrar(string entityPath, SchemaExtractorOptions options)
     {
         // Filtro 1: profundidade
         // "A" = 1, "A.B" = 2, "A.B.C" = 3, "A.B.C.D" = 4

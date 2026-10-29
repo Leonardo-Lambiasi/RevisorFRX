@@ -7,10 +7,18 @@ public class ConfigForm : Form
 {
     private readonly CheckedListBox _ruleList;
     private readonly RuleConfig _config;
+    private readonly TextBox _txtPreview;
+    private readonly TextBox _txtDlls;
 
     public RuleConfig Config { get; private set; } = null!;
 
-    public ConfigForm(RuleConfig current)
+    /// <summary>Caminho do RevisorFRX.Preview.exe escolhido; vazio = automático.</summary>
+    public string PreviewExePath { get; private set; } = "";
+
+    /// <summary>Pasta das DLLs do sistema para a Comp-1; vazio = sem.</summary>
+    public string DllsSistemaPath { get; private set; } = "";
+
+    public ConfigForm(RuleConfig current, string previewExePath, string dllsSistemaPath)
     {
         _config = new RuleConfig();
         foreach (var kvp in current.EnabledRules)
@@ -19,7 +27,7 @@ public class ConfigForm : Form
         SuspendLayout();
 
         Text = "Configuração — Regras";
-        ClientSize = new Size(460, 440);
+        ClientSize = new Size(460, 556);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterParent;
@@ -107,7 +115,7 @@ public class ConfigForm : Form
         var btnEditFix1 = new Button
         {
             Text      = "✏ Fix-1...",
-            Location  = new Point(16, 380),
+            Location  = new Point(16, 512),
             Size      = new Size(110, 28),
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(60, 60, 60),
@@ -141,10 +149,100 @@ public class ConfigForm : Form
         var toolTip = new ToolTip();
         toolTip.SetToolTip(btnEditFix1, "Editar configuração da regra Fix-1 (hard1-config.json)");
 
+        // --- Preview (👁 / 📄) ---
+        var lblPreview = new Label
+        {
+            Text = "Preview (👁 / 📄) — caminho do RevisorFRX.Preview.exe:",
+            Location = new Point(16, 380),
+            AutoSize = true,
+            ForeColor = Color.FromArgb(33, 37, 41)
+        };
+
+        _txtPreview = new TextBox
+        {
+            Location = new Point(16, 400),
+            Size = new Size(380, 23),
+            Text = previewExePath,
+            PlaceholderText = @"(automático: Preview\ ao lado do RevisorFRX.exe)"
+        };
+
+        var btnProcurarPreview = new Button
+        {
+            Text = "...",
+            Location = new Point(402, 399),
+            Size = new Size(42, 25),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Color.FromArgb(108, 117, 125),
+            ForeColor = Color.White,
+            Cursor = Cursors.Hand,
+            UseVisualStyleBackColor = false
+        };
+        btnProcurarPreview.FlatAppearance.BorderSize = 0;
+        btnProcurarPreview.Click += (_, _) =>
+        {
+            using var dlg = new OpenFileDialog
+            {
+                Filter = "RevisorFRX.Preview.exe|RevisorFRX.Preview.exe|Executáveis (*.exe)|*.exe",
+                Title = "Localizar RevisorFRX.Preview.exe"
+            };
+            if (dlg.ShowDialog(this) == DialogResult.OK)
+                _txtPreview.Text = dlg.FileName;
+        };
+
+        var lblPreviewHint = new Label
+        {
+            Text = "Deixe vazio para usar a pasta Preview\\ que vem no pacote.",
+            Location = new Point(16, 427),
+            AutoSize = true,
+            ForeColor = Color.Gray
+        };
+
+        var lblDlls = new Label
+        {
+            Text = "DLLs do sistema (Comp-1 — compilar scripts que usam tipos do sistema):",
+            Location = new Point(16, 452),
+            AutoSize = true,
+            ForeColor = Color.FromArgb(33, 37, 41)
+        };
+
+        _txtDlls = new TextBox
+        {
+            Location = new Point(16, 472),
+            Size = new Size(380, 23),
+            Text = dllsSistemaPath,
+            PlaceholderText = "(opcional: pasta com as DLLs que o script referencia)"
+        };
+
+        var btnProcurarDlls = new Button
+        {
+            Text = "...",
+            Location = new Point(402, 471),
+            Size = new Size(42, 25),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Color.FromArgb(108, 117, 125),
+            ForeColor = Color.White,
+            Cursor = Cursors.Hand,
+            UseVisualStyleBackColor = false
+        };
+        btnProcurarDlls.FlatAppearance.BorderSize = 0;
+        btnProcurarDlls.Click += (_, _) =>
+        {
+            using var dlg = new FolderBrowserDialog
+            {
+                Description = "Pasta com as DLLs do sistema referenciadas pelos scripts",
+                UseDescriptionForTitle = true
+            };
+            if (dlg.ShowDialog(this) == DialogResult.OK)
+                _txtDlls.Text = dlg.SelectedPath;
+        };
+
+        toolTip.SetToolTip(btnProcurarDlls, "Sem esta pasta, a Comp-1 avisa quando o script usa tipos do sistema, em vez de acusar erro");
+        toolTip.SetToolTip(btnProcurarPreview, "Procurar o RevisorFRX.Preview.exe (útil se as DLLs do FastReport ficam em outra pasta)");
+
         var btnOk = new Button
         {
             Text = "OK",
-            Location = new Point(192, 380),
+            Location = new Point(192, 512),
             Size = new Size(80, 28),
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(25, 135, 84),
@@ -158,7 +256,7 @@ public class ConfigForm : Form
         var btnCancel = new Button
         {
             Text = "Cancelar",
-            Location = new Point(286, 380),
+            Location = new Point(286, 512),
             Size = new Size(80, 28),
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(108, 117, 125),
@@ -176,7 +274,9 @@ public class ConfigForm : Form
         {
             titleLabel, subtitleLabel,
             btnSelectAll, btnDeselectAll, btnRestaurar,
-            _ruleList, btnEditFix1, btnOk, btnCancel
+            _ruleList, btnEditFix1, lblPreview, _txtPreview, btnProcurarPreview, lblPreviewHint,
+            lblDlls, _txtDlls, btnProcurarDlls,
+            btnOk, btnCancel
         });
 
         ResumeLayout(true);
@@ -217,6 +317,24 @@ public class ConfigForm : Form
 
     private void BtnOk_Click(object? sender, EventArgs e)
     {
+        var preview = _txtPreview.Text.Trim().Trim('"');
+        if (preview.Length > 0 && !File.Exists(preview))
+        {
+            MessageBox.Show(this, $"Arquivo não encontrado:\n{preview}\n\nCorrija o caminho ou deixe vazio para o automático.",
+                "Preview", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+        PreviewExePath = preview;
+
+        var dlls = _txtDlls.Text.Trim().Trim('"');
+        if (dlls.Length > 0 && !Directory.Exists(dlls))
+        {
+            MessageBox.Show(this, $"Pasta não encontrada:\n{dlls}\n\nCorrija ou deixe vazio.",
+                "DLLs do sistema", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+        DllsSistemaPath = dlls;
+
         var rules = RuleRegistry.GetAll();
         for (int i = 0; i < rules.Count; i++)
             _config.EnabledRules[rules[i].Code] = _ruleList.GetItemChecked(i);

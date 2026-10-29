@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Preview de layout com o FastReport real. Fica FORA do RevisorFRX.sln (como o TestRunner):
+    a FastReport.dll 2022 é .NET Framework 4.0 e comercial — não está no git (*.dll no .gitignore),
+    então quem não tem as DLLs continua compilando o resto da solução.
+
+    Build:
+      dotnet build RevisorFRX.Preview -c Release -p:FastReportDir="/caminho/das/dlls/"
+    Sem -p:FastReportDir, procura em lib/FastReport/ na raiz do repositório.
+
+    Publicação: copiar a saída (bin/Release/net48/) para a subpasta "Preview" ao lado do
+    RevisorFRX.exe — o botão 👁 procura RevisorFRX.Preview.exe ali.
+  -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>RevisorFRX.Preview</RootNamespace>
+    <AssemblyName>RevisorFRX.Preview</AssemblyName>
+    <FastReportDir Condition="'$(FastReportDir)' == ''">$(MSBuildThisFileDirectory)..\lib\FastReport\</FastReportDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="FastReport">
+      <HintPath>$(FastReportDir)FastReport.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="FastReport.Bars">
+      <HintPath>$(FastReportDir)FastReport.Bars.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="FastReport.Compat">
+      <HintPath>$(FastReportDir)FastReport.Compat.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="FastReport.DataVisualization">
+      <HintPath>$(FastReportDir)FastReport.DataVisualization.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="FastReport.Editor">
+      <HintPath>$(FastReportDir)FastReport.Editor.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

@@ -20,5 +20,18 @@
       <TextObject Name="TxtHtmlOk" Text="&lt;b&gt;Teste&lt;/b&gt;" TextRenderType="HtmlTags"/>
       <TextObject Name="TxtHtml" Text="&lt;b&gt;Importante:&lt;/b&gt; [Dados.Descricao]"/>
     </DataBand>
+    <DataBand Name="Data3" DataSource="Dados">
+      <!-- (a) sobreposição real: sem folga entre o fim do objeto que cresce e o objeto abaixo -->
+      <TextObject Name="TxtCresceSobrepoe" CanGrow="true" Left="10" Top="10" Width="200" Height="20" Text="[Dados.Descricao]"/>
+      <TextObject Name="TxtRiscoSobreposicao" Left="10" Top="30" Width="200" Height="20" Text="[Dados.Item]"/>
+
+      <!-- (b) espaço suficiente reservado abaixo — não deve disparar a checagem de coordenadas -->
+      <TextObject Name="TxtCresceComEspaco" CanGrow="true" Left="10" Top="100" Width="200" Height="20" Text="[Dados.Descricao]"/>
+      <TextObject Name="TxtComEspacoAbaixo" Left="10" Top="180" Width="200" Height="20" Text="[Dados.Item]"/>
+
+      <!-- (c) lado a lado, sem sobreposição horizontal — não deve disparar -->
+      <TextObject Name="TxtCresceLadoALado" CanGrow="true" Left="10" Top="250" Width="100" Height="20" Text="[Dados.Descricao]"/>
+      <TextObject Name="TxtLadoSemSobreposicao" Left="120" Top="260" Width="100" Height="20" Text="[Dados.Item]"/>
+    </DataBand>
   </ReportPage>
 </Report>

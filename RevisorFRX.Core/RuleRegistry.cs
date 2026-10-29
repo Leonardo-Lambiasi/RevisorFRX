@@ -14,6 +14,8 @@ public static class RuleRegistry
         new() { Code = "Ref-12",   Description = "CanGrow inconsistente banda vs TextObject",         DefaultSeverity = Severity.Warning },
         new() { Code = "Code-2",   Description = "Cast direto em Row[] ou .Value sem HasValue",       DefaultSeverity = Severity.Error   },
         new() { Code = "Code-3",   Description = "Métodos obrigatórios ausentes no ScriptText",       DefaultSeverity = Severity.Error   },
+        // Executada pelo App (precisa do RevisorFRX.Preview + DLLs do FastReport), não pelo FrxAnalyzer.
+        new() { Code = "Comp-1",   Description = "Não compila no FastReport (script/expressões) — requer o módulo Preview", DefaultSeverity = Severity.Error },
         new() { Code = "Format-1", Description = "Formatação Decimal/DateTime incorreta ou ausente",  DefaultSeverity = Severity.Warning },
         new() { Code = "Format-6", Description = "Tags HTML sem TextRenderType=HtmlTags",             DefaultSeverity = Severity.Warning },
         new() { Code = "Format-7", Description = "Barcode sem Checksum=false",                       DefaultSeverity = Severity.Warning },
